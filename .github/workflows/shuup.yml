@@ -32,7 +32,10 @@ jobs:
     env:
       SHUUP_BROWSER_TESTS: 0
       SHUUP_TESTS_CI: 1
+      UV_PYTHON: ${{ matrix.python-version }}
     strategy:
+      # Let every Python version finish so one failure doesn't hide the others
+      fail-fast: false
       matrix:
         python-version: ['3.9', '3.10', '3.11', '3.12']
     steps:
@@ -58,17 +61,18 @@ jobs:
     - name: Create logs folder
       run: mkdir .unit_tests
     - name: Validate Selenium WebDriver fixes
-      run: uv run shuup_workbench test_selenium_fixes
+      run: uv run python shuup_workbench test_selenium_fixes
     - name: Run makemessages
-      run: cd shuup && uv run shuup_workbench shuup_makemessages -l en
+      run: cd shuup && uv run python ../shuup_workbench shuup_makemessages -l en
     - name: Run tests
-      run: uv run pytest --nomigrations shuup_tests --cov shuup --cov-config=.coveragerc
+      run: uv run pytest --nomigrations shuup_tests --cov shuup
     - name: Run compilemessages
-      run: uv run shuup_workbench compilemessages --ignore=**/site-packages/**
+      run: uv run python shuup_workbench compilemessages --ignore=**/site-packages/**
     - name: Upload coverage to Codecov
       uses: codecov/codecov-action@v4
       with:
-        file: ./coverage.xml
+        token: ${{ secrets.CODECOV_TOKEN }}
+        files: ./coverage.xml
         fail_ci_if_error: true
 
     - uses: actions/upload-artifact@v4
@@ -83,6 +87,7 @@ jobs:
     env:
       SHUUP_BROWSER_TESTS: 1
       SHUUP_TESTS_CI: 1
+      UV_PYTHON: ${{ matrix.python-version }}
     strategy:
       matrix:
         python-version: ['3.11']
@@ -97,6 +102,9 @@ jobs:
 
     - name: "Setup Firefox driver"
       uses: browser-actions/setup-geckodriver@latest
+      with:
+        # Unauthenticated GitHub API calls from shared runner IPs hit the rate limit
+        token: ${{ secrets.GITHUB_TOKEN }}
     - run: geckodriver --version
 
     - name: Install gettext
@@ -129,10 +137,10 @@ jobs:
       run: mkdir .unit_tests
 
     - name: Validate Selenium WebDriver fixes
-      run: uv run shuup_workbench test_selenium_fixes
+      run: uv run python shuup_workbench test_selenium_fixes
 
     - name: Run tests
-      run: uv run pytest -v --nomigrations shuup_tests/browser/front shuup_tests/browser/admin --splinter-headless --splinter-screenshot-dir=.unit_tests/
+      run: uv run pytest -v --nomigrations shuup_tests/browser/front shuup_tests/browser/admin --splinter-headless --splinter-screenshot-dir=.unit_tests/ --no-cov
 
     - uses: actions/upload-artifact@v4
       if: failure()
