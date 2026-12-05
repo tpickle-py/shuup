@@ -1,25 +1,36 @@
 name: "PYPI"
 
+# Distribution "shuup2" on PyPI (the name "shuup" belongs to upstream Shuup Commerce); the code still
+# imports as `shuup`. Every pull request and push to master builds and checks the package; publishing
+# runs only from "Run workflow" with the version, through PyPI trusted publishing (pending publisher:
+# owner tpickle-py, repo shuup, workflow pypi.yml, environment release).
+
 on:
+  pull_request:
+  push:
+    branches: [master]
   workflow_dispatch:
     inputs:
       version:
-        description: "Version of the release, e.g. 1.0.0"
+        description: "Version to publish (must match pyproject.toml and have a tag v<version>), e.g. 3.2.26"
         required: true
 
 jobs:
   build:
-    name: "Build and publish to PyPI"
+    name: "Build package"
     runs-on: ubuntu-latest
-    environment: release
-    permissions:
-      id-token: write  # For trusted publishing
-
     steps:
       - name: "Checkout code"
         uses: actions/checkout@v4
         with:
-          ref: 'v${{ github.event.inputs.version }}'
+          # the release tag when publishing, otherwise the commit being tested
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', github.event.inputs.version) || '' }}
+
+      - name: "Check the version matches pyproject.toml"
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          v=$(python3 -c 'import tomllib;print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')
+          test "$v" = "${{ github.event.inputs.version }}" || { echo "::error::pyproject.toml has $v, asked for ${{ github.event.inputs.version }}"; exit 1; }
 
       - name: "Install uv"
         uses: astral-sh/setup-uv@v4
@@ -38,24 +49,44 @@ jobs:
         run: sudo apt-get install --no-install-recommends --assume-yes gettext
 
       - name: "Install dependencies"
-        run: uv sync --dev
+        run: uv sync --dev --python 3.11
 
       - name: "Build static resources"
-        run: uv run python setup.py build_resources
+        run: uv run shuup-build-resources
 
       - name: "Compile messages"
-        run: cd shuup && uv run shuup_workbench compilemessages
+        # shuup_workbench is a directory run as a script, not an installed command
+        run: cd shuup && uv run python ../shuup_workbench compilemessages
 
       - name: "Build the package"
         run: |
-          rm -rf build/
-          rm -rf dist/
+          rm -rf build/ dist/
           uv build
 
       - name: "Verify the build"
         run: |
-          uv run twine check dist/*
+          uvx twine check --strict dist/*
           ls -la dist/
+          unzip -l dist/*.whl | grep -cE 'shuup/.*/static/' | xargs -I{} echo "static files in wheel: {}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    name: "Publish to PyPI"
+    needs: build
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      id-token: write  # trusted publishing
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
 
       - name: "Upload to PyPI"
         uses: pypa/gh-action-pypi-publish@release/v1
