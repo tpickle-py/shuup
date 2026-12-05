@@ -199,7 +199,8 @@ class ShuupFrontMiddleware(MiddlewareMixin):
 
         if getattr(view_func, "maintenance_mode_exempt", False):
             return None
-        if "login" in view_func.__name__:
+        # view_func can be a callable object (e.g. a haystack SearchView instance) without __name__
+        if "login" in getattr(view_func, "__name__", ""):
             return None
         resolver_match = getattr(request, "resolver_match", None)
         if resolver_match and resolver_match.app_name == "shuup_admin":
