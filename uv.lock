@@ -8,12 +8,6 @@ resolution-markers = [
     "python_full_version < '3.10'",
 ]
 
-[manifest]
-members = [
-    "shuup",
-    "shuup-template",
-]
-
 [[package]]
 name = "alabaster"
 version = "0.7.16"
@@ -2199,8 +2193,20 @@ wheels = [
 ]
 
 [[package]]
-name = "shuup"
-version = "3.2.26"
+name = "shuup-mirage-field"
+version = "2.2.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "cryptography" },
+    { name = "django" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/6d/ca/4f9b1189a28c1d20a42c0d3107b540168a6e36c28c0f475861d0b46654ab/shuup_mirage_field-2.2.0-py2.py3-none-any.whl", hash = "sha256:87a09114a9432e65e9424c83cd15c61b4a4d1aaa05b73de2d17a3f9bd58e0876", size = 6594, upload-time = "2021-08-18T21:35:18.829Z" },
+]
+
+[[package]]
+name = "shuup2"
+version = "3.2.27"
 source = { editable = "." }
 dependencies = [
     { name = "babel" },
@@ -2390,23 +2396,6 @@ test = [
     { name = "splinter", specifier = ">=0.21.0" },
     { name = "weasyprint", specifier = ">=61.0" },
 ]
-
-[[package]]
-name = "shuup-mirage-field"
-version = "2.2.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "cryptography" },
-    { name = "django" },
-]
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/6d/ca/4f9b1189a28c1d20a42c0d3107b540168a6e36c28c0f475861d0b46654ab/shuup_mirage_field-2.2.0-py2.py3-none-any.whl", hash = "sha256:87a09114a9432e65e9424c83cd15c61b4a4d1aaa05b73de2d17a3f9bd58e0876", size = 6594, upload-time = "2021-08-18T21:35:18.829Z" },
-]
-
-[[package]]
-name = "shuup-template"
-version = "0.1.0"
-source = { virtual = "template/shuup-template" }
 
 [[package]]
 name = "six"
