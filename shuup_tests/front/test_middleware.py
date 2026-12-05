@@ -193,6 +193,27 @@ def test_maintenance_mode(rf, regular_user, admin_user):
 
 
 @pytest.mark.django_db
+def test_process_view_accepts_callable_object_views(rf, regular_user):
+    """Views can be callable instances without __name__ (e.g. haystack's SearchView)."""
+
+    class CallableView:
+        def __call__(self, request):
+            return None
+
+    shop = get_default_shop()
+    mw = ShuupFrontMiddleware()
+    request = apply_request_middleware(rf.get("/"), user=regular_user)
+    assert mw.process_view(request, CallableView()) is None  # used to raise AttributeError
+
+    shop.maintenance_mode = True
+    shop.save()
+    response = mw.process_view(request, CallableView())
+    assert response is not None and response.status_code == 503
+    shop.maintenance_mode = False
+    shop.save()
+
+
+@pytest.mark.django_db
 def test_with_inactive_contact(rf, regular_user, admin_user):
     get_default_shop()  # Create a shop
     # Get or create contact for regular user
