@@ -122,7 +122,7 @@ def get_version() -> str:
     """Get version string using semantic versioning best practices."""
     try:
         # Try to get version from installed package (preferred method)
-        version = metadata.version("shuup")
+        version = metadata.version("shuup2")
         return version if version else "0.0.0"
     except metadata.PackageNotFoundError:
         pass
